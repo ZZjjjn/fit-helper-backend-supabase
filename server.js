@@ -12,7 +12,7 @@ app.use(express.json({ limit: '10mb' }));
 // 初始化 Supabase
 const supabase = createClient(process.env.SUPABASE_URL, process.env.SUPABASE_KEY);
 
-// 错误处理辅助
+// 错误处理辅助函数
 const handleError = (res, error, defaultMsg = '服务器错误') => {
   console.error(error);
   res.status(500).json({ error: defaultMsg, details: error.message });
@@ -226,7 +226,6 @@ app.delete('/api/body_measurements/:date', async (req, res) => {
 
 // ========== AI 建议 ==========
 app.get('/api/advice', async (req, res) => {
-  // 体重趋势
   const { data: weightData } = await supabase
     .from('weight_records')
     .select('weight')
@@ -243,7 +242,6 @@ app.get('/api/advice', async (req, res) => {
 
   const today = new Date().toISOString().slice(0,10);
   const sevenDaysAgo = new Date(Date.now() - 7*86400000).toISOString().slice(0,10);
-  // 最近7天平均热量
   const { data: calorieData } = await supabase
     .from('food_records')
     .select('calories, recorded_date')
@@ -261,7 +259,6 @@ app.get('/api/advice', async (req, res) => {
   else if (avgCalories < 1500 && avgCalories > 0) calorieAdvice = '热量摄入偏低，注意保证营养。';
   else if (avgCalories > 0) calorieAdvice = '热量控制良好，继续保持。';
 
-  // 最近7天训练次数
   const { count, error: wErr } = await supabase
     .from('workout_logs')
     .select('*', { count: 'exact', head: true })
@@ -278,6 +275,11 @@ app.get('/api/advice', async (req, res) => {
   if (calorieAdvice) fullAdvice += ' ' + calorieAdvice;
   if (workoutAdvice) fullAdvice += ' ' + workoutAdvice;
   res.json({ advice: fullAdvice });
+});
+
+// 根路由（测试用）
+app.get('/', (req, res) => {
+  res.json({ message: 'Fit Helper Backend is running' });
 });
 
 app.listen(port, () => {
